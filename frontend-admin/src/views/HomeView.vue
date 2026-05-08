@@ -121,6 +121,7 @@
             v-model="searchQuery"
             placeholder="搜索品牌名称..."
             style="max-width: 300px; margin-bottom: 0;"
+            @input="onSearchInput"
           >
             <template #prefix>
               <BaseIcon name="search" size="16" />
@@ -130,9 +131,9 @@
       </div>
 
       <!-- 卡片式布局 -->
-      <div class="data-cards">
+      <div class="data-cards" v-if="displayList.length > 0">
         <div
-          v-for="(item, index) in filteredList"
+          v-for="(item, index) in displayList"
           :key="item.id"
           class="data-card"
           :class="{ 'even-row': index % 2 === 1 }"
@@ -165,8 +166,22 @@
         </div>
       </div>
 
+      <!-- 搜索后无结果提示 -->
+      <div class="empty-result" v-else-if="hasEverSearched && !hasSearched">
+        <div class="empty-icon">🔍</div>
+        <p class="empty-text">请输入搜索关键词</p>
+        <p class="empty-hint">清空搜索框后暂无数据展示</p>
+      </div>
+
+      <!-- 搜索无匹配提示 -->
+      <div class="empty-result" v-else-if="hasEverSearched && hasSearched">
+        <div class="empty-icon">�</div>
+        <p class="empty-text">未找到匹配「{{ searchQuery }}」的品牌数据</p>
+        <p class="empty-hint">请尝试其他关键词搜索</p>
+      </div>
+
       <!-- 11. 显示更多效果 -->
-      <div class="load-more-container" v-if="displayCount < allData.length">
+      <div class="load-more-container" v-if="displayCount < totalItems">
         <BaseButton variant="secondary" @click="loadMore" :loading="loadingMore">加载更多数据</BaseButton>
       </div>
     </section>
@@ -318,6 +333,7 @@ setInterval(updateTimer, 1000)
 
 // --- 列表 & 搜索 & 加载更多 Logic ---
 const searchQuery = ref('')
+const hasEverSearched = ref(false)
 const displayCount = ref(5)
 const loadingMore = ref(false)
 const allData = ref([
@@ -331,11 +347,25 @@ const allData = ref([
   { id: 8, name: 'Winona 薇诺娜', sales: '110w+', growth: 18.2 }
 ])
 
-const filteredList = computed(() => {
+const hasSearched = computed(() => searchQuery.value.trim().length > 0)
+
+const displayList = computed(() => {
+  if (!hasEverSearched.value) return allData.value.slice(0, displayCount.value)
+  if (!hasSearched.value) return []
   return allData.value
-    .filter(item => item.name.toLowerCase().includes(searchQuery.value.toLowerCase()))
+    .filter(item => item.name.toLowerCase().includes(searchQuery.value.toLowerCase().trim()))
     .slice(0, displayCount.value)
 })
+
+const totalItems = computed(() => {
+  if (!hasEverSearched.value) return allData.value.length
+  if (!hasSearched.value) return 0
+  return allData.value.filter(item => item.name.toLowerCase().includes(searchQuery.value.toLowerCase().trim())).length
+})
+
+const onSearchInput = () => {
+  if (!hasEverSearched.value) hasEverSearched.value = true
+}
 
 const loadMore = () => {
   loadingMore.value = true
@@ -1079,6 +1109,36 @@ const handleImageError = (event) => {
 .load-more-container {
   margin-top: 16px;
   text-align: center;
+}
+
+.empty-result {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 48px 24px;
+  background: white;
+  border-radius: 12px;
+  border: 1px dashed var(--border);
+}
+
+.empty-icon {
+  font-size: 3rem;
+  margin-bottom: 16px;
+  opacity: 0.6;
+}
+
+.empty-text {
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--text-main);
+  margin: 0 0 8px 0;
+}
+
+.empty-hint {
+  font-size: 0.875rem;
+  color: #9CA3AF;
+  margin: 0;
 }
 
 /* Back To Top */
