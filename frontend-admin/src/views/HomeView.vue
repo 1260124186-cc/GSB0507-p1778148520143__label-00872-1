@@ -121,6 +121,7 @@
             v-model="searchQuery"
             placeholder="搜索品牌名称..."
             style="max-width: 300px; margin-bottom: 0;"
+            @input="handleSearchChange"
           >
             <template #prefix>
               <BaseIcon name="search" size="16" />
@@ -129,8 +130,22 @@
         </div>
       </div>
 
+      <!-- 搜索空结果提示 -->
+      <div v-if="filteredList.length === 0 && hasSearched.value" class="empty-search-result">
+        <div class="empty-icon">🔍</div>
+        <h4>没有找到相关品牌</h4>
+        <p>请尝试其他搜索关键词</p>
+      </div>
+
+      <!-- 无数据缺省提示 -->
+      <div v-else-if="allData.length === 0" class="empty-search-result">
+        <div class="empty-icon">📊</div>
+        <h4>暂无数据</h4>
+        <p>暂无竞品监控数据</p>
+      </div>
+
       <!-- 卡片式布局 -->
-      <div class="data-cards">
+      <div class="data-cards" v-else>
         <div
           v-for="(item, index) in filteredList"
           :key="item.id"
@@ -166,7 +181,7 @@
       </div>
 
       <!-- 11. 显示更多效果 -->
-      <div class="load-more-container" v-if="displayCount < allData.length">
+      <div class="load-more-container" v-if="filteredList.length > 0 && displayCount < allData.length">
         <BaseButton variant="secondary" @click="loadMore" :loading="loadingMore">加载更多数据</BaseButton>
       </div>
     </section>
@@ -318,6 +333,7 @@ setInterval(updateTimer, 1000)
 
 // --- 列表 & 搜索 & 加载更多 Logic ---
 const searchQuery = ref('')
+const hasSearched = ref(false)
 const displayCount = ref(5)
 const loadingMore = ref(false)
 const allData = ref([
@@ -331,7 +347,17 @@ const allData = ref([
   { id: 8, name: 'Winona 薇诺娜', sales: '110w+', growth: 18.2 }
 ])
 
+const handleSearchChange = () => {
+  if (searchQuery.value.trim() !== '') {
+    hasSearched.value = true
+  }
+}
+
 const filteredList = computed(() => {
+  if (hasSearched.value && searchQuery.value.trim() === '') {
+    return []
+  }
+
   return allData.value
     .filter(item => item.name.toLowerCase().includes(searchQuery.value.toLowerCase()))
     .slice(0, displayCount.value)
@@ -951,6 +977,32 @@ const handleImageError = (event) => {
   border-radius: 12px;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
   border: 1px solid var(--border);
+}
+
+/* 空结果提示 */
+.empty-search-result {
+  text-align: center;
+  padding: 60px 20px;
+  color: var(--text-light);
+}
+
+.empty-search-result .empty-icon {
+  font-size: 4rem;
+  margin-bottom: 16px;
+  opacity: 0.5;
+}
+
+.empty-search-result h4 {
+  font-size: 1.125rem;
+  font-weight: 600;
+  color: var(--text-main);
+  margin: 0 0 8px 0;
+}
+
+.empty-search-result p {
+  font-size: 14px;
+  color: #9CA3AF;
+  margin: 0;
 }
 
 .table-header {
